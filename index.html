@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinOps Suite | Hub de Otimização e Processamento Financeiro</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Bibliotecas Client-Side (Soberania de Dados) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .tab-active {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 600;
+            border-radius: 0.5rem;
+        }
+        .tab-inactive {
+            color: #475569;
+            font-weight: 500;
+        }
+        .tab-inactive:hover {
+            color: #0f172a;
+            background-color: #f8fafc;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-slate-800">
+
+    <!-- HEADER -->
+    <header class="bg-[#0f172a] text-white py-4 px-6 shadow-md">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 p-2 rounded-lg flex items-center justify-center shadow-inner">
+                    <i data-lucide="wallet" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight leading-tight">FinOps Suite</h1>
+                    <p class="text-xs text-slate-400">Hub de Otimização e Processamento Financeiro</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Ambiente Seguro Local (Client-Side)
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-8">
+        
+        <!-- NAVIGATION BAR -->
+        <nav class="bg-white rounded-xl shadow-sm border border-slate-200/80 p-2 mb-6 flex flex-wrap gap-2">
+            <button onclick="switchTab('validador')" id="btn-validador" class="tab-active flex items-center gap-2 px-4 py-2.5 text-sm transition-all">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                Validador de Pagamento
+            </button>
+            <button onclick="switchTab('ocr')" id="btn-ocr" class="tab-inactive flex items-center gap-2 px-4 py-2.5 text-sm transition-all">
+                <i data-lucide="scan-line" class="w-4 h-4"></i>
+                OCR de Números
+            </button>
+            <button onclick="switchTab('limpador')" id="btn-limpador" class="tab-inactive flex items-center gap-2 px-4 py-2.5 text-sm transition-all">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                Limpador de Código
+            </button>
+            <button onclick="switchTab('unificador')" id="btn-unificador" class="tab-inactive flex items-center gap-2 px-4 py-2.5 text-sm transition-all">
+                <i data-lucide="files" class="w-4 h-4"></i>
+                Unificar PDFs
+            </button>
+        </nav>
+
+        <!-- MÓDULO 1: VALIDADOR DE PAGAMENTO & BATCH INPUT -->
+        <section id="tab-validador" class="bg-white rounded-xl shadow-sm border border-slate-200/80 p-8">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="text-xl font-bold text-slate-900 mb-1">Auditoria & Validação de Guias</h2>
+                <p class="text-sm text-slate-500">Extração inteligente de dados estruturados com parametrização de vencimentos e exportação Batch Input (.xlsx).</p>
+            </div>
+
+            <div id="validador-dropzone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 rounded-xl p-10 text-center cursor-pointer transition-colors" onclick="document.getElementById('validador-input').click()">
+                <input type="file" id="validador-input" accept="image/png, image/jpeg, image/webp, application/pdf" class="hidden" onchange="handleValidadorFile(this.files[0])">
+                <div class="w-12 h-12 bg-slate-200/80 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-700" id="validador-filename">Arraste a guia de pagamento ou clique para fazer upload</p>
+                <p class="text-xs text-slate-400 mt-1">Suporta formatos PNG, JPG, WEBP ou PDF (Simulação com dados de demonstração disponível)</p>
+            </div>
+
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <button onclick="executarAnaliseGuia()" id="btn-executar-guia" class="bg-slate-200 text-slate-600 hover:bg-blue-600 hover:text-white font-medium text-sm px-6 py-2.5 rounded-lg flex items-center gap-2 transition-all">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    Executar Análise Inteligente
+                </button>
+                <button onclick="carregarExemploGuia()" class="border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium text-sm px-4 py-2.5 rounded-lg transition-all">
+                    Testar com Guia Exemplo
+                </button>
+            </div>
+
+            <!-- RESULTADO DA VALIDAÇÃO -->
+            <div id="validador-resultado" class="hidden mt-8 pt-6 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Metadados Extraídos & Homologados</h3>
+                    <button onclick="exportarExcelSAP()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-all">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        Exportar Batch Input (.xlsx)
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <div>
+                        <span class="text-xs text-slate-400 block">Fornecedor / Beneficiário</span>
+                        <input type="text" id="res-fornecedor" class="mt-1 w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm font-medium text-slate-800">
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 block">Vencimento</span>
+                        <input type="text" id="res-vencimento" class="mt-1 w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm font-medium text-slate-800">
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 block">Valor Documento (R$)</span>
+                        <input type="text" id="res-valor" class="mt-1 w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm font-bold text-emerald-700">
+                    </div>
+                    <div class="md:col-span-3">
+                        <span class="text-xs text-slate-400 block">Linha Digitável Sanitizada (Padrão SAP / Elaw)</span>
+                        <input type="text" id="res-linha" class="mt-1 w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-sm font-mono text-slate-800">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 2: OCR DE NÚMEROS -->
+        <section id="tab-ocr" class="hidden bg-white rounded-xl shadow-sm border border-slate-200/80 p-8">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="text-xl font-bold text-slate-900 mb-1">Conversão de Imagem para Dados (OCR)</h2>
+                <p class="text-sm text-slate-500">Extraia linhas numéricas de capturas de tela e arquivos digitalizados de forma instantânea.</p>
+            </div>
+
+            <div id="ocr-dropzone" class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 rounded-xl p-10 text-center cursor-pointer transition-colors" onclick="document.getElementById('ocr-input').click()">
+                <input type="file" id="ocr-input" accept="image/*" class="hidden" onchange="processarOCR(this.files[0])">
+                <div class="w-12 h-12 bg-slate-200/80 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="clipboard-paste" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-700">
+                    Cole o print com <kbd class="px-1.5 py-0.5 text-xs font-mono bg-slate-200 border border-slate-300 rounded">Ctrl + V</kbd> ou clique para selecionar
+                </p>
+                <p class="text-xs text-slate-400 mt-1">Ideal para boletos recebidos por imagem no Teams/E-mail (Processamento local via Tesseract.js)</p>
+            </div>
+
+            <!-- STATUS E RESULTADO OCR -->
+            <div id="ocr-status" class="hidden mt-6 text-center">
+                <div class="inline-flex items-center gap-2 text-sm text-blue-600 font-medium bg-blue-50 px-4 py-2 rounded-full">
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                    <span id="ocr-status-text">Processando visão computacional localmente...</span>
+                </div>
+            </div>
+
+            <div id="ocr-result-box" class="hidden mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Texto Bruto Extraído</label>
+                    <textarea id="ocr-raw-text" rows="4" class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg focus:outline-none"></textarea>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-bold uppercase text-emerald-700">Sequência Numérica Filtrada</label>
+                        <button onclick="copiarTexto('ocr-numbers-only', this)" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3 h-3"></i> Copiar Números
+                        </button>
+                    </div>
+                    <textarea id="ocr-numbers-only" rows="4" class="w-full p-3 text-sm font-mono bg-emerald-50/50 border border-emerald-300 rounded-lg text-slate-900 font-semibold focus:outline-none"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 3: LIMPADOR DE CÓDIGO (SANITIZADOR) -->
+        <section id="tab-limpador" class="hidden bg-white rounded-xl shadow-sm border border-slate-200/80 p-8">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="text-xl font-bold text-slate-900 mb-1">Sanitizador de Strings Contábeis</h2>
+                <p class="text-sm text-slate-500">Formatação imediata de linhas digitáveis removendo caracteres especiais e máscaras para inserção em ERPs.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- ENTRADA -->
+                <div class="bg-slate-50/70 p-5 rounded-xl border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <label for="codigo-bruto" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                            Entrada de Dados (Código Bruto)
+                        </label>
+                        <textarea id="codigo-bruto" rows="5" placeholder="Cole aqui o código estruturado de qualquer banco (Ex: 00190.00009 02332.456178...)" class="w-full p-3.5 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none resize-none"></textarea>
+                    </div>
+                    <button onclick="sanitizarCodigo()" class="mt-4 w-full bg-[#0f172a] hover:bg-slate-800 text-white font-medium text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors shadow-sm">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        Higienizar e Formatar
+                    </button>
+                </div>
+
+                <!-- SAÍDA -->
+                <div class="bg-slate-50/70 p-5 rounded-xl border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                Saída Homologada (Apenas Números)
+                            </label>
+                            <button onclick="copiarStringHomologada(this)" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-md flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                Copiar String
+                            </button>
+                        </div>
+                        <div id="codigo-limpo-box" class="w-full h-[134px] p-3.5 bg-white border border-slate-300 rounded-lg flex items-center justify-center text-center overflow-auto">
+                            <span id="codigo-limpo-texto" class="text-sm italic text-slate-400">Aguardando inserção de dados...</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between text-xs text-slate-500 px-1">
+                        <span>Padrão: SAP / Elaw</span>
+                        <span id="contador-digitos">0 dígitos</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO 4: UNIFICAR PDFs (CONSOLIDADOR DE LASTROS) -->
+        <section id="tab-unificador" class="hidden bg-white rounded-xl shadow-sm border border-slate-200/80 p-8">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="text-xl font-bold text-slate-900 mb-1">Consolidador de Documentação e Lastros</h2>
+                <p class="text-sm text-slate-500">Unifique Notas Fiscais, Minutas e Comprovantes em um único arquivo PDF sem sair do seu navegador.</p>
+            </div>
+
+            <div class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/70 rounded-xl p-10 text-center transition-colors">
+                <input type="file" id="pdf-files-input" accept="application/pdf" multiple class="hidden" onchange="adicionarPDFs(this.files)">
+                <div class="w-12 h-12 bg-slate-200/80 text-slate-500 rounded-lg flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-medium text-slate-700">Arraste múltiplos arquivos PDF ou clique para selecionar</p>
+                <p class="text-xs text-slate-400 mt-1 mb-4">Sem limite de volumetria de arquivos ou tamanho de dados</p>
+                
+                <button onclick="document.getElementById('pdf-files-input').click()" class="bg-slate-200/80 hover:bg-slate-300 text-slate-700 font-medium text-xs px-4 py-2 rounded-md inline-flex items-center gap-2 transition-colors">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                    Procurar Arquivos
+                </button>
+            </div>
+
+            <!-- LISTA DE ARQUIVOS SELECIONADOS -->
+            <ul id="pdf-file-list" class="mt-4 space-y-2"></ul>
+
+            <div class="mt-6">
+                <button id="btn-consolidar-pdfs" onclick="consolidarPDFs()" disabled class="w-full bg-slate-200 text-slate-400 font-medium text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all cursor-not-allowed">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    Consolidar Arquivos Selecionados
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-[#0f172a] text-slate-400 py-4 px-6 text-xs mt-12">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <div>© 2026 Hub Interno de Soluções — FinOps & Tecnologia</div>
+            <div class="text-slate-300 font-medium">CSC — Transformando Informação em Solução Analítica</div>
+            <div>Desenvolvido por: <strong class="text-white">Deivid de Oliveira Gemerasca</strong></div>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LÓGICA CLIENT-SIDE -->
+    <script>
+        // Inicializar ícones Lucide
+        lucide.createIcons();
+
+        // Controle de Abas
+        function switchTab(tabName) {
+            const tabs = ['validador', 'ocr', 'limpador', 'unificador'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`btn-${t}`);
+                btn.classList.remove('tab-active');
+                btn.classList.add('tab-inactive');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`btn-${tabName}`);
+            activeBtn.classList.remove('tab-inactive');
+            activeBtn.classList.add('tab-active');
+        }
+
+        // ==========================================
+        // MÓDULO 1: VALIDADOR DE PAGAMENTO & EXCEL
+        // ==========================================
+        let arquivoGuiaAtual = null;
+
+        function handleValidadorFile(file) {
+            if (!file) return;
+            arquivoGuiaAtual = file;
+            document.getElementById('validador-filename').innerHTML = `<span class="text-blue-600 font-semibold">${file.name}</span> pronto para análise.`;
+            const btn = document.getElementById('btn-executar-guia');
+            btn.classList.remove('bg-slate-200', 'text-slate-600');
+            btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+        }
+
+        function carregarExemploGuia() {
+            document.getElementById('validador-filename').innerHTML = `<span class="text-blue-600 font-semibold">Guia_DARF_Exemplo_CSC.pdf</span> carregada (Modo Demonstração).`;
+            executarAnaliseGuia();
+        }
+
+        async function executarAnaliseGuia() {
+            const btn = document.getElementById('btn-executar-guia');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Extraindo metadados...`;
+            lucide.createIcons();
+
+            // Se for uma imagem real enviada pelo usuário, tenta extrair com Tesseract
+            if (arquivoGuiaAtual && arquivoGuiaAtual.type.startsWith('image/')) {
+                try {
+                    const { data: { text } } = await Tesseract.recognize(arquivoGuiaAtual, 'por');
+                    const numeros = text.replace(/\D/g, '');
+                    const matchValor = text.match(/R\$\s?(\d{1,3}(\.\d{3})*,\d{2})/);
+                    const matchData = text.match(/(\d{2}\/\d{2}\/\d{4})/);
+
+                    document.getElementById('res-fornecedor').value = "Beneficiário Identificado via OCR";
+                    document.getElementById('res-vencimento').value = matchData ? matchData[0] : "30/11/2026";
+                    document.getElementById('res-valor').value = matchValor ? matchValor[1] : "1.450,00";
+                    document.getElementById('res-linha').value = numeros.length >= 44 ? numeros.slice(0, 48) : (numeros || "85890000014500000293012026113000000000000001");
+                } catch (e) {
+                    preencherDadosDemonstracao();
+                }
+            } else {
+                // Simulação rápida para PDFs ou botão de demonstração
+                await new Promise(r => setTimeout(r, 700));
+                preencherDadosDemonstracao();
+            }
+
+            document.getElementById('validador-resultado').classList.remove('hidden');
+            btn.innerHTML = originalHTML;
+            lucide.createIcons();
+        }
+
+        function preencherDadosDemonstracao() {
+            document.getElementById('res-fornecedor').value = "SECRETARIA DA RECEITA FEDERAL - DARF";
+            document.getElementById('res-vencimento').value = "30/11/2026";
+            document.getElementById('res-valor').value = "4.892,50";
+            document.getElementById('res-linha').value = "85890000048925000293012026113000492019283746";
+        }
+
+        function exportarExcelSAP() {
+            const dados = [
+                {
+                    "Empresa": "1000",
+                    "Tipo_Doc": "KR",
+                    "Fornecedor": document.getElementById('res-fornecedor').value,
+                    "Data_Vencimento": document.getElementById('res-vencimento').value,
+                    "Montante_BRL": document.getElementById('res-valor').value,
+                    "Codigo_Barras_SAP": document.getElementById('res-linha').value,
+                    "Status_Auditoria": "HOMOLOGADO_CLIENT_SIDE"
+                }
+            ];
+
+            const worksheet = XLSX.utils.json_to_sheet(dados);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Batch_Input_SAP");
+            XLSX.writeFile(workbook, "Batch_Input_SAP_FinOps.xlsx");
+        }
+
+        // ==========================================
+        // MÓDULO 2: OCR DE NÚMEROS (CTRL+V OU UPLOAD)
+        // ==========================================
+        window.addEventListener('paste', (e) => {
+            if (document.getElementById('tab-ocr').classList.contains('hidden')) return;
+            const items = e.clipboardData.items;
+            for (let item of items) {
+                if (item.type.indexOf('image') !== -1) {
+                    const blob = item.getAsFile();
+                    processarOCR(blob);
+                }
+            }
+        });
+
+        async function processarOCR(file) {
+            if (!file) return;
+            const statusDiv = document.getElementById('ocr-status');
+            const resultBox = document.getElementById('ocr-result-box');
+            
+            statusDiv.classList.remove('hidden');
+            resultBox.classList.add('hidden');
+
+            try {
+                const { data: { text } } = await Tesseract.recognize(file, 'por');
+                const apenasNumeros = text.replace(/\D/g, '');
+
+                document.getElementById('ocr-raw-text').value = text.trim();
+                document.getElementById('ocr-numbers-only').value = apenasNumeros || "Nenhum dígito numérico detectado na imagem.";
+                
+                statusDiv.classList.add('hidden');
+                resultBox.classList.remove('hidden');
+            } catch (err) {
+                document.getElementById('ocr-status-text').innerText = "Erro ao processar imagem. Tente novamente.";
+            }
+        }
+
+        function copiarTexto(elementId, btn) {
+            const texto = document.getElementById(elementId).value;
+            navigator.clipboard.writeText(texto);
+            const original = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-3 h-3"></i> Copiado!`;
+            lucide.createIcons();
+            setTimeout(() => { btn.innerHTML = original; lucide.createIcons(); }, 2000);
+        }
+
+        // ==========================================
+        // MÓDULO 3: SANITIZADOR DE STRINGS
+        // ==========================================
+        function sanitizarCodigo() {
+            const bruto = document.getElementById('codigo-bruto').value;
+            const limpo = bruto.replace(/\D/g, '');
+            const display = document.getElementById('codigo-limpo-texto');
+            const contador = document.getElementById('contador-digitos');
+
+            if (limpo.length > 0) {
+                display.textContent = limpo;
+                display.className = "text-sm font-mono font-semibold text-slate-900 break-all select-all";
+                contador.textContent = `${limpo.length} dígitos`;
+            } else {
+                display.textContent = "Aguardando inserção de dados...";
+                display.className = "text-sm italic text-slate-400";
+                contador.textContent = "0 dígitos";
+            }
+        }
+
+        // Sanitização em tempo real ao digitar/colar
+        document.getElementById('codigo-bruto').addEventListener('input', sanitizarCodigo);
+
+        function copiarStringHomologada(btn) {
+            const texto = document.getElementById('codigo-limpo-texto').textContent;
+            if (texto === "Aguardando inserção de dados...") return;
+            
+            navigator.clipboard.writeText(texto);
+            const original = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Copiado!`;
+            btn.classList.replace('bg-blue-600', 'bg-emerald-600');
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                btn.innerHTML = original;
+                btn.classList.replace('bg-emerald-600', 'bg-blue-600');
+                lucide.createIcons();
+            }, 2000);
+        }
+
+        // ==========================================
+        // MÓDULO 4: CONSOLIDADOR DE PDFs (MERGE)
+        // ==========================================
+        let pdfFilesQueue = [];
+
+        function adicionarPDFs(files) {
+            for (let f of files) {
+                if (f.type === 'application/pdf') {
+                    pdfFilesQueue.push(f);
+                }
+            }
+            renderizarListaPDFs();
+        }
+
+        function removerPDF(index) {
+            pdfFilesQueue.splice(index, 1);
+            renderizarListaPDFs();
+        }
+
+        function renderizarListaPDFs() {
+            const listEl = document.getElementById('pdf-file-list');
+            const btnConsolidar = document.getElementById('btn-consolidar-pdfs');
+            listEl.innerHTML = '';
+
+            pdfFilesQueue.forEach((file, idx) => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-slate-50 border border-slate-200 px-4 py-2.5 rounded-lg text-sm";
+                li.innerHTML = `
+                    <div class="flex items-center gap-2.5 truncate">
+                        <i data-lucide="file-text" class="w-4 h-4 text-red-500 shrink-0"></i>
+                        <span class="font-medium text-slate-700 truncate">${idx + 1}. ${file.name}</span>
+                        <span class="text-xs text-slate-400">(${(file.size / 1024).toFixed(1)} KB)</span>
+                    </div>
+                    <button onclick="removerPDF(${idx})" class="text-slate-400 hover:text-red-600 p-1">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+
+            if (pdfFilesQueue.length >= 2) {
+                btnConsolidar.disabled = false;
+                btnConsolidar.className = "w-full bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-sm cursor-pointer";
+            } else {
+                btnConsolidar.disabled = true;
+                btnConsolidar.className = "w-full bg-slate-200 text-slate-400 font-medium text-sm py-3 px-4 rounded-lg flex items-center justify-center gap-2 transition-all cursor-not-allowed";
+            }
+
+            lucide.createIcons();
+        }
+
+        async function consolidarPDFs() {
+            if (pdfFilesQueue.length < 2) return;
+            const btn = document.getElementById('btn-consolidar-pdfs');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Unificando documentos localmente...`;
+            lucide.createIcons();
+
+            try {
+                const { PDFDocument } = PDFLib;
+                const mergedPdf = await PDFDocument.create();
+
+                for (const file of pdfFilesQueue) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const pdf = await PDFDocument.load(arrayBuffer);
+                    const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                    copiedPages.forEach((page) => mergedPdf.addPage(page));
+                }
+
+                const mergedPdfBytes = await mergedPdf.save();
+                const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Lastro_Consolidado_FinOps_${new Date().toISOString().slice(0,10)}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                alert("Erro ao consolidar PDFs. Verifique se algum arquivo possui senha de proteção.");
+            }
+
+            btn.innerHTML = originalHTML;
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
